@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(python3 -m pip install Django djangorestframework django-cors-headers Pillow)",
+      "Bash(python3 manage.py makemigrations jobs applications notifications)",
+      "Bash(python3 manage.py migrate)",
+      "Bash(python3 manage.py shell)",
+      "Bash(python3 manage.py check)",
+      "Bash(python3 manage.py runserver 8000)",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/jobs/ -H 'Content-Type: application/json' -d '{\"title\":\"Backend Developer\",\"required_skills\":[\"Python\",\"Django\",\"SQL\",\"REST APIs\"]}')",
+      "Bash(python3 -m json.tool)",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/jobs/1/apply/ -H 'Content-Type: application/json' -d '{\"candidate_name\":\"Jane Doe\",\"candidate_email\":\"jane@test.com\",\"skills\":[\"Python\",\"Django\",\"SQL\",\"Docker\"]}')",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/jobs/1/apply/ -H 'Content-Type: application/json' -d '{\"candidate_name\":\"John Smith\",\"candidate_email\":\"john@test.com\",\"skills\":[\"Python\",\"Django\",\"SQL\",\"REST APIs\",\"Docker\"]}')",
+      "Bash(curl -s http://127.0.0.1:8000/api/jobs/1/candidates/)",
+      "Bash(curl -s http://127.0.0.1:8000/api/notifications/)",
+      "Bash(curl -s http://127.0.0.1:8000/api/notifications/unread_count/)",
+      "Bash(python3 -m pip install anthropic pypdf)",
+      "Bash(python3 manage.py makemigrations jobs applications)",
+      "Bash(pkill -f \"manage.py runserver\")",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); [print\\(f'  [{j[\\\\\"status\\\\\"].upper\\(\\)}] {j[\\\\\"title\\\\\"]} — {j[\\\\\"application_count\\\\\"]} applicants, top score: {j[\\\\\"top_score\\\\\"]}%'\\) for j in \\(d.get\\('results'\\) or d\\)]\")",
+      "Bash(curl -s http://127.0.0.1:8000/api/jobs/stats/)",
+      "Bash(curl -s http://127.0.0.1:8000/api/jobs/)",
+      "Bash(python3 -c ' *)",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/jobs/1/apply/ -H 'Content-Type: application/json' -d '{\"candidate_name\":\"Jane Doe\",\"candidate_email\":\"jane@test.com\",\"skills\":[\"Python\"]}')",
+      "Bash(curl -s -X PATCH http://127.0.0.1:8000/api/jobs/1/toggle_status/ -H 'Content-Type: application/json' -H 'X-CSRFToken: test')",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'  Status now: {d[\\\\\"status\\\\\"]}'\\)\")",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/jobs/1/apply/ -H 'Content-Type: application/json' -d '{\"candidate_name\":\"New Person\",\"candidate_email\":\"new@test.com\",\"skills\":[\"Python\"]}')",
+      "Bash(curl -s \"http://127.0.0.1:8000/api/jobs/1/candidates/?score_min=80\")",
+      "Bash(curl -s -X POST http://127.0.0.1:8000/api/applications/2/generate_summary/ -H 'X-CSRFToken: test')"
+    ]
+  }
+}

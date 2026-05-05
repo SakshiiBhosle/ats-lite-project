@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ATS Lite{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ user.username }}{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#quickPostModal">
+  <i class="bi bi-plus-lg me-1"></i>Post Job
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="row g-4 mb-4" id="stats-row">
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);">
+      <div class="card-body">
+        <i class="bi bi-briefcase-fill stat-icon"></i>
+        <h3 id="s-total-jobs">—</h3>
+        <p>Total Jobs</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#0ea5e9,#06b6d4);">
+      <div class="card-body">
+        <i class="bi bi-check-circle-fill stat-icon"></i>
+        <h3 id="s-open-jobs">—</h3>
+        <p>Open Positions</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#10b981,#059669);">
+      <div class="card-body">
+        <i class="bi bi-people-fill stat-icon"></i>
+        <h3 id="s-total-apps">—</h3>
+        <p>Applications</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card stat-card text-white" style="background:linear-gradient(135deg,#f59e0b,#d97706);">
+      <div class="card-body">
+        <i class="bi bi-graph-up stat-icon"></i>
+        <h3 id="s-avg-score">—</h3>
+        <p>Avg Match Score</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts + Top Jobs -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-bar-chart me-2 text-primary"></i>Score Distribution</span>
+        <span class="badge bg-primary-subtle text-primary" id="dist-total"></span>
+      </div>
+      <div class="card-body">
+        <canvas id="scoreChart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-trophy me-2 text-warning"></i>Top Jobs by Applications</div>
+      <div class="card-body p-0">
+        <div id="top-jobs-list" class="p-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Notifications -->
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-bell me-2 text-primary"></i>Recent Activity</span>
+    <a href="/notifications-ui/" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="card-body p-0">
+    <div id="recent-notifs"></div>
+  </div>
+</div>
+
+<!-- Quick Post Job Modal -->
+<div class="modal fade" id="quickPostModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Post a New Job</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="qj-error" class="alert alert-danger d-none"></div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Job Title</label>
+          <input type="text" id="qj-title" class="form-control" placeholder="e.g. Full Stack Developer"/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Required Skills</label>
+          <input type="text" id="qj-skills" class="form-control" placeholder="Python, Django, React, SQL"/>
+          <div class="form-text">Comma-separated skills.</div>
+        </div>
+      </div>
+      <div class="modal-footer border-0">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="quickPostJob()"><i class="bi bi-check-lg me-1"></i>Post Job</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+let chartInstance = null;
+
+async function loadDashboard() {
+  const r = await fetch('/api/jobs/stats/');
+  const d = await r.json();
+
+  document.getElementById('s-total-jobs').textContent = d.total_jobs;
+  document.getElementById('s-open-jobs').textContent = d.open_jobs;
+  document.getElementById('s-total-apps').textContent = d.total_applications;
+  document.getElementById('s-avg-score').textContent = d.avg_score + '%';
+  document.getElementById('dist-total').textContent = d.total_applications + ' total';
+
+  // Chart
+  const dist = d.score_distribution;
+  const labels = ['0–25%', '25–50%', '50–75%', '75–100%'];
+  const values = [dist['0-25'], dist['25-50'], dist['50-75'], dist['75-100']];
+  const colors = ['#ef4444', '#f59e0b', '#3b82f6', '#10b981'];
+
+  if (chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('scoreChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Candidates',
+        data: values,
+        backgroundColor: colors,
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Top jobs
+  const topJobsEl = document.getElementById('top-jobs-list');
+  if (!d.top_jobs.length) {
+    topJobsEl.innerHTML = '<p class="text-muted text-center py-3 small">No jobs yet.</p>';
+  } else {
+    const max = Math.max(...d.top_jobs.map(j => j.count), 1);
+    topJobsEl.innerHTML = d.top_jobs.map(j => `
+      <div class="mb-3">
+        <div class="d-flex justify-content-between mb-1">
+          <a href="/candidates-ui/?job=${j.id}" class="small fw-semibold text-decoration-none text-dark">${escHtml(j.title)}</a>
+          <span class="badge bg-primary-subtle text-primary">${j.count}</span>
+        </div>
+        <div class="score-bar-track">
+          <div class="score-bar-fill bg-primary" style="width:${(j.count/max*100).toFixed(0)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // Recent notifications
+  const nr = await fetch('/api/notifications/?page=1&page_size=5');
+  const nd = await nr.json();
+  const notifs = nd.results || nd;
+  const el = document.getElementById('recent-notifs');
+  if (!notifs.length) {
+    el.innerHTML = '<p class="text-muted text-center py-4 small">No activity yet.</p>';
+  } else {
+    el.innerHTML = notifs.map(n => `
+      <div class="d-flex align-items-start gap-3 px-4 py-3 border-bottom ${n.is_read ? '' : 'bg-indigo-50'}">
+        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+          style="width:36px;height:36px;background:${n.is_read ? '#f1f5f9' : '#ede9fe'};">
+          <i class="bi bi-person-fill" style="color:${n.is_read ? '#94a3b8' : '#7c3aed'};"></i>
+        </div>
+        <div class="flex-grow-1">
+          <p class="mb-0 small ${n.is_read ? 'text-muted' : 'fw-semibold'}">${escHtml(n.message)}</p>
+          <small class="text-muted">${new Date(n.created_at).toLocaleString()}</small>
+        </div>
+        ${!n.is_read ? '<span class="badge rounded-pill bg-primary align-self-center">New</span>' : ''}
+      </div>
+    `).join('');
+  }
+}
+
+async function quickPostJob() {
+  const title = document.getElementById('qj-title').value.trim();
+  const skillsRaw = document.getElementById('qj-skills').value.trim();
+  const err = document.getElementById('qj-error');
+  err.classList.add('d-none');
+  if (!title) { err.textContent = 'Title is required.'; err.classList.remove('d-none'); return; }
+  const required_skills = skillsRaw ? skillsRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+  const r = await fetch('/api/jobs/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+    body: JSON.stringify({ title, required_skills }),
+  });
+  if (r.ok) {
+    bootstrap.Modal.getInstance(document.getElementById('quickPostModal')).hide();
+    document.getElementById('qj-title').value = '';
+    document.getElementById('qj-skills').value = '';
+    loadDashboard();
+  } else {
+    const d = await r.json();
+    err.textContent = JSON.stringify(d);
+    err.classList.remove('d-none');
+  }
+}
+
+loadDashboard();
+</script>
+{% endblock %}
